@@ -53,19 +53,42 @@ def retorna_usuario(
         # Generate seed based on search parameters
         seed_value = hash(f"{matricula or 'none'}{nome or 'none'}{normalized_ind_ativo}")
         
-        # Generate 3-5 fake users
-        num_fake_users = 5  # Fixed number for consistency
+        # Generate 5 fake users
+        num_fake_users = 5
+        attempts = 0
+        max_attempts = num_fake_users * 3  # Allow multiple attempts
         
-        for i in range(num_fake_users):
-            # Use unique seed for each fake user
-            Faker.seed(seed_value + i)
+        while len(usuarios_list) < num_fake_users and attempts < max_attempts:
+            attempts += 1
             
-            # Generate fake data
+            # Use unique seed for each attempt
+            Faker.seed(seed_value + attempts)
+            
+            # Generate fake matricula
             fake_matricula = f"MTR{fake.random_int(min=10000, max=99999)}"
+            
+            # Check if matricula already exists
+            existing_matricula = db.execute(
+                select(UsuarioModel).where(UsuarioModel.matricula == fake_matricula)
+            ).scalar_one_or_none()
+            
+            if existing_matricula:
+                continue  # Skip this iteration and try again
+            
+            # Generate fake CPF
+            fake_cpf = fake.cpf()
+            
+            # Check if CPF already exists
+            existing_cpf = db.execute(
+                select(UsuarioModel).where(UsuarioModel.cpf == fake_cpf)
+            ).scalar_one_or_none()
+            
+            if existing_cpf:
+                continue  # Skip this iteration and try again
             
             fake_user_data = {
                 "cod_orgao": fake.bothify(text="###"),
-                "cpf": fake.cpf(),
+                "cpf": fake_cpf,
                 "data_cadastro": fake.date_time_this_decade(),
                 "email": fake.email(),
                 "ind_ativo": normalized_ind_ativo == "S",
@@ -78,14 +101,19 @@ def retorna_usuario(
                 ),
             }
             
-            # Save to database
-            new_usuario = UsuarioModel(**fake_user_data)
-            db.add(new_usuario)
-            db.commit()
-            db.refresh(new_usuario)
-            
-            # Add to response list
-            usuarios_list.append(UsuarioSchema.model_validate(new_usuario))
+            try:
+                # Save to database
+                new_usuario = UsuarioModel(**fake_user_data)
+                db.add(new_usuario)
+                db.commit()
+                db.refresh(new_usuario)
+                
+                # Add to response list
+                usuarios_list.append(UsuarioSchema.model_validate(new_usuario))
+            except Exception as e:
+                db.rollback()
+                print(f"Error saving fake user: {e}")
+                continue  # Try again with a different seed
 
     response = UsuariosResponse(usuarios=usuarios_list)
     return response.model_dump_with_aliases()
