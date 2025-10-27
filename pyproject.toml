@@ -1,0 +1,21 @@
+[tool.poetry]
+name = "api-caesb-fake"
+version = "0.1.0"
+description = "FastAPI application that simulates CAESB endpoints."
+authors = ["Hericles Bitencourt Rocha <hericlesbitencourt@icloud.com>"]
+readme = "README.md"
+packages = [{ include = "app" }]
+
+[tool.poetry.dependencies]
+python = ">=3.10,<4.0"
+fastapi = ">=0.109.0"
+uvicorn = { version = ">=0.27.1", extras = ["standard"] }
+sqlalchemy = ">=2.0.25"
+pydantic = ">=2.5.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0"]
+build-backend = "poetry.core.masonry.api"

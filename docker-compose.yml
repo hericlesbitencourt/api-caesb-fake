@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  api:
+    build: 
+      context: .
+      network: host
+    image: api-caesb-fake:latest
+    ports:
+      - "8283:8283"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - PYTHONUNBUFFERED=1
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    restart: unless-stopped
